@@ -104,7 +104,7 @@ const App = (() => {
     return SLOVA.includes(c) ? c : '#';
   }
   function crtajSlova() {
-    $('#slova').innerHTML = SLOVA.map((s) => `<button data-s="${s}" class="${filter.slovo === s ? 'aktivno' : ''}">${s}</button>`).join('');
+    $('#slova').innerHTML = `<button data-s="" class="sve${filter.slovo ? '' : ' aktivno'}" title="Sva slova">Sve</button>` + SLOVA.map((s) => `<button data-s="${s}" class="${filter.slovo === s ? 'aktivno' : ''}">${s}</button>`).join('');
   }
   function crtajFiltere() {
     const broj = {};
@@ -246,10 +246,25 @@ const App = (() => {
     prikazane = rezultati.map((r) => r.p);
     return rezultati;
   }
+  const oblikBroja = (n, jedan, dva, pet) => (n % 10 === 1 && n % 100 !== 11 ? jedan : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? dva : pet);
+  const brojPjesama = (n) => `${n} ${oblikBroja(n, 'pjesma', 'pjesme', 'pjesama')}`;
+  // novi odabir kategorije ili slova: popis od početka; na mobitelu i otvori popis
+  function odaberi(promjena) {
+    Object.assign(filter, promjena);
+    if (promjena.trazi === '') $('#trazi').value = '';
+    crtajSlova(); crtajFiltere(); crtajListu();
+    $('#lista').scrollTop = 0;
+    $('#popis').classList.remove('bljesak'); void $('#popis').offsetWidth; $('#popis').classList.add('bljesak'); // pokaži gdje se promijenilo
+    if (mobitel()) location.hash = '#/popis';
+  }
+  // nova kategorija uvijek pokaže cijelu kategoriju (slovo se poništi); „Sve pjesme“ poništi i traženje
+  const odaberiKategoriju = (kat) => odaberi(kat ? { kat, slovo: '' } : { kat, slovo: '', trazi: '' });
   function crtajListu() {
     const lista = filtriraj();
     const q = filter.trazi.trim();
-    $('#broj').textContent = lista.length + (lista.length === 1 ? ' pjesma' : ' pjesama') + (izDrugih ? ` (${izDrugih} iz drugih kategorija)` : '');
+    $('#g-makni-filter').hidden = !filter.slovo;
+    $('#g-makni-filter').textContent = `Slovo ${filter.slovo} ✕`;
+    $('#broj').textContent = brojPjesama(lista.length) + (izDrugih ? ` (${izDrugih} iz drugih kategorija)` : '');
     $('#lista').innerHTML = lista.length ? lista.slice(0, 400).map(({ p, red }, i) => `${izDrugih && i === lista.length - izDrugih ? '<li class="skupina-l">Iz drugih kategorija</li>' : ''}<li><a href="#/p/${encodeURIComponent(p.id)}" data-id="${esc(p.id)}" class="${trenutna && trenutna.id === p.id ? 'odabrano' : ''}"><span class="n">${q ? oznaciRijeci(p.naslov, q) : esc(p.naslov)}</span>${omiljene.has(p.id) ? '<span class="z">★</span>' : ''}<span class="i">${q ? oznaciRijeci(p.izvodjac || '', q) : esc(p.izvodjac || '')}</span>${red ? `<span class="stih">… ${oznaciRijeci(red, q)}</span>` : ''}</a></li>`).join('')
       : `<li class="prazno">${q ? 'Ništa nije pronađeno za „' + esc(q) + '“. Probaj neku drugu riječ iz pjesme.' : 'Nema pjesama za ovaj odabir.'}</li>`;
     crtajPrijedloge();
@@ -356,6 +371,7 @@ const App = (() => {
     const pomak = pomakTrenutne();
     $('#p-izvodjac').textContent = p.izvodjac || '';
     $('#p-naslov').textContent = p.naslov;
+    $('#p-natrag').href = kontekstSeta ? '#/set/' + kontekstSeta.set.id : '#/popis';
     const oz = [...(p.kategorije || []), ...(p.oznake || [])];
     if (kontekstSeta) oz.unshift(`Set: ${kontekstSeta.set.naziv} · ${kontekstSeta.indeks + 1}/${kontekstSeta.set.stavke.length}`);
     $('#p-oznake').innerHTML = oz.map((o) => `<span class="oznaka">${esc(o)}</span>`).join('');
@@ -401,27 +417,56 @@ const App = (() => {
   }
 
   function pokazi(sto) {
-    $('#pocetna').hidden = sto !== 'pocetna';
+    $('#pocetna').hidden = sto !== 'pocetna' && sto !== 'popis';
     $('#pjesma').hidden = sto !== 'pjesma';
     $('#setliste').hidden = sto !== 'setliste';
     $('#kontrole').hidden = sto !== 'pjesma';
     $('#listanje').hidden = sto !== 'pjesma';
     $('#tijelo').classList.toggle('bez-kontrola', sto !== 'pjesma');
-    document.body.classList.toggle('otvoreno', sto !== 'pocetna');
+    document.body.classList.toggle('otvoreno', sto !== 'popis'); // mobitel: popis ili sve ostalo
     trenutna = null;
     kontekstSeta = null;
     if (sto !== 'pjesma') { zaustaviSkrol(); $$('#lista a.odabrano').forEach((a) => a.classList.remove('odabrano')); document.title = 'Pjesmarica'; }
   }
 
+  const IKONE = {
+    note: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+    lista: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+    zvijezda: '<path d="M12 17.3l-6.2 3.7 1.6-7L2 9.3l7.1-.6L12 2l2.9 6.7 7.1.6-5.4 4.7 1.6 7z"/>',
+    kocka: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2"/><circle cx="16" cy="16" r="1.2"/><circle cx="12" cy="12" r="1.2"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    uvoz: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+    tablet: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    ispis: '<path d="M6 2.5h8l4 4v15H6zM14 2.5v4h4M9 12h6M9 16h6"/>',
+    postavke: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  };
   function crtajPocetnu() {
-    const zadnje = LS.uzmi('zadnje', []).map((id) => poId.get(id)).filter(Boolean);
-    const moje = pjesme.filter((p) => p.moja).length;
+    const pl = (akcija, ikona, naslov, opis, klasa = '') => `<button class="plocica ${klasa}" data-akcija="${esc(akcija)}">${ikona ? `<i class="pl-ikona"><svg viewBox="0 0 24 24">${IKONE[ikona]}</svg></i>` : ''}<b>${esc(naslov)}</b><span>${esc(opis)}</span></button>`;
+    const okvir = $('#pocetna-plocice');
     if (!pjesme.length) {
-      $('#pocetna-kartice').innerHTML = `<button data-akcija="uvoz"><b>📦 Učitaj paket pjesama</b><span>Pjesmarica je prazna na ovom uređaju. Učitaj Pjesmarica-paket .zip s PC-a – nakon toga sve radi i bez interneta.</span></button>`;
+      okvir.innerHTML = `<h1>Dobro došli u Pjesmaricu</h1><p>Na ovom uređaju još nema pjesama. Učitaj paket .zip s PC-a (tamo: Postavke → Izvezi paket) i nakon toga sve radi i bez interneta.</p>
+        <div class="plocice">${pl('uvoz', 'uvoz', 'Učitaj paket pjesama', 'Odaberi .zip s PC-a', 'glavna')}${pl('nova', 'plus', 'Nova pjesma', 'Upiši je sam')}</div>`;
       return;
     }
-    $('#pocetna-kartice').innerHTML = '';
-
+    const zadnje = LS.uzmi('zadnje', []).map((id) => poId.get(id)).filter(Boolean).slice(0, 6);
+    const kategorije = $$('#filteri .tab').filter((t) => t.dataset.k && t.dataset.k !== '★').map((t) => [t.dataset.k, t.firstChild.textContent, +t.querySelector('.broj').textContent]);
+    okvir.innerHTML = `<h1>Što ćemo svirati?</h1>
+      <div class="plocice">
+        ${pl('kat:', 'note', 'Sve pjesme', brojPjesama(pjesme.length), 'glavna')}
+        ${pl('setliste', 'lista', 'Set liste', setliste.length ? `${setliste.length} ${oblikBroja(setliste.length, 'lista', 'liste', 'lista')} za nastupe` : 'Složi popis za nastup', 'glavna')}
+        ${pl('kat:★', 'zvijezda', 'Omiljene', omiljene.size ? brojPjesama(omiljene.size) : 'Pjesme koje označiš zvjezdicom', 'glavna')}
+        ${pl('nasumicna', 'kocka', 'Nasumična pjesma', 'Neka aplikacija izabere', 'glavna')}
+      </div>
+      ${zadnje.length ? `<h2>Zadnje otvorene</h2><div class="plocice niske">${zadnje.map((p) => `<a class="plocica" href="#/p/${encodeURIComponent(p.id)}"><b>${esc(p.naslov)}</b>${p.izvodjac ? `<span>${esc(p.izvodjac)}</span>` : ''}</a>`).join('')}</div>` : ''}
+      <h2>Dodaj, izvezi, podesi</h2>
+      <div class="plocice">
+        ${pl('nova', 'plus', 'Nova pjesma', 'Upiši tekst i akorde')}
+        ${pl('uvoz', 'uvoz', 'Uvoz', 'Word, tekst ili paket .zip')}
+        ${pl('paket', 'tablet', 'Prebaci na tablet', 'Sve pjesme i set liste u jednom paketu')}
+        ${pl('izvoz', 'ispis', 'Word i PDF', 'Izvezi pjesme iz popisa')}
+        ${pl('postavke', 'postavke', 'Postavke', 'Izgled, akordi, sigurnosna kopija')}
+      </div>
+      ${kategorije.length ? `<h2>Kategorije</h2><div class="plocice niske">${kategorije.map(([k, n, b]) => pl('kat:' + k, '', n, brojPjesama(b))).join('')}</div>` : ''}`;
   }
 
   // ---------- automatski skrol ----------
@@ -578,6 +623,8 @@ const App = (() => {
       if (!v) return;
       const p = pjesme.find((x) => x.naslov === v) || pjesme.find((x) => kljuc(x.naslov) === kljuc(v));
       if (!p) { poruka('Nema pjesme s tim naslovom'); return; }
+      const vec = s.stavke.findIndex((x) => x.id === p.id);
+      if (vec >= 0 && !confirm(`„${p.naslov}“ je već u ovoj set listi (${vec + 1}. po redu).\n\nJesi li siguran da je želiš dodati još jednom?`)) { $('#set-dodaj').value = ''; $('#set-dodaj').focus(); return; }
       s.stavke.push({ id: p.id, pomak: tonaliteti[p.id] || 0 });
       spremiSetove(); crtajSet(s.id); $('#set-dodaj').focus();
     };
@@ -838,8 +885,9 @@ const App = (() => {
     }
     zatvoriScenu();
     if (d[0] === 'setliste') { crtajSetliste(); return; }
-    pokazi('pocetna');
+    pokazi(d[0] === 'popis' ? 'popis' : 'pocetna');
     crtajPocetnu();
+    if (d[0] !== 'popis') for (const el of [$('#pjesma-okvir'), $('#tijelo')]) el.scrollTop = 0;
   }
 
   async function ponovnoUcitaj() {
@@ -859,6 +907,7 @@ const App = (() => {
       filter.trazi = e.target.value;
       prijedlogIndeks = -1;
       if (filter.trazi.trim() && filter.slovo) { filter.slovo = ''; crtajSlova(); }
+      if (mobitel() && document.body.classList.contains('otvoreno') && !$('#pocetna').hidden) location.hash = '#/popis'; // rezultati su u popisu
       clearTimeout(tt);
       tt = setTimeout(crtajListu, rezultati.length > 300 ? 60 : 0);
     });
@@ -917,17 +966,18 @@ const App = (() => {
     $('#slova').onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      filter.slovo = filter.slovo === b.dataset.s ? '' : b.dataset.s;
-      crtajSlova(); crtajListu();
-      if (mobitel()) location.hash = '#/';
+      odaberi({ slovo: filter.slovo === b.dataset.s ? '' : b.dataset.s });
     };
-    $('#filteri').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; filter.kat = b.dataset.k; crtajFiltere(); crtajListu(); };
-    $('#pocetna-kartice').onclick = (e) => {
+    $('#filteri').onclick = (e) => { const b = e.target.closest('button'); if (b) odaberiKategoriju(b.dataset.k); };
+    $('#g-makni-filter').onclick = () => odaberi({ slovo: '' });
+    $('#pocetna-plocice').onclick = (e) => {
       const b = e.target.closest('button[data-akcija]');
       if (!b) return;
-      if (b.dataset.akcija === 'nasumicna') { const p = pjesme[Math.floor(Math.random() * pjesme.length)]; location.hash = '#/p/' + encodeURIComponent(p.id); }
-      if (b.dataset.akcija === 'moje') { filter.kat = 'Moje pjesme'; crtajFiltere(); crtajListu(); }
-      if (b.dataset.akcija === 'uvoz') $('#g-uvoz').click();
+      const a = b.dataset.akcija;
+      if (a.startsWith('kat:')) odaberiKategoriju(a.slice(4));
+      else if (a === 'setliste') location.hash = '#/setliste';
+      else if (a === 'paket') { $('#g-postavke').click(); $('#p-paket').scrollIntoView({ block: 'center' }); $('#p-paket').focus(); }
+      else $({ nasumicna: '#g-nasumicna', nova: '#g-nova', uvoz: '#g-uvoz', izvoz: '#g-izvoz-popisa', postavke: '#g-postavke' }[a]).click();
     };
     // kontrole
     $('#k-gore').onclick = () => postaviPomak(pomakTrenutne() + 1);

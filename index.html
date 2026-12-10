@@ -43,28 +43,27 @@
   <div class="tijelo" id="tijelo">
     <!-- ===== Popis pjesama ===== -->
     <aside class="popis" id="popis">
-      <div class="popis-info"><span id="broj"></span><button class="link" id="g-izvoz-popisa" title="Izvezi prikazane pjesme u Word ili PDF">Izvoz popisa</button></div>
+      <div class="popis-info"><span id="broj"></span><button class="filter-makni" id="g-makni-filter" title="Makni filter" hidden></button><button class="link" id="g-izvoz-popisa" title="Izvezi prikazane pjesme u Word ili PDF">Izvoz popisa</button></div>
       <ul class="pjesme" id="lista"></ul>
     </aside>
 
     <!-- ===== Pjesma ===== -->
     <main class="pjesma-okvir" id="pjesma-okvir">
       <div class="pocetna" id="pocetna">
-        <details class="pomoc">
-          <summary>Kako radi? (Na sceni, automatski skrol, nova pjesma)</summary>
-          <dl>
-            <dt>◀ ▶ Listanje</dt><dd>Na dnu pjesme su prethodna i sljedeća pjesma. Na tabletu i mobitelu povuci prstom lijevo ili desno, na PC-u tipke ← i →. Lista se ono što je u popisu: odabrana kategorija, slovo, rezultat traženja ili set lista.</dd>
-            <dt>🎤 Na sceni</dt><dd>Pjesma za svirku u istom prozoru, na tamnoj pozadini: sve pjesme istim fontom i iste veličine kao u pjesmarici; duža pjesma ide dalje prema dolje (skrol). A− i A+ mijenjaju veličinu za sve pjesme odjednom. Ekran se ne gasi. Ako si pjesmu otvorio iz set liste, gumbima ◀ ▶ (ili strelicama, ili povlačenjem prsta lijevo/desno) ideš na prethodnu i sljedeću pjesmu iz liste. Esc ili ✕ zatvara.</dd>
-            <dt>▶ Automatski skrol</dt><dd>Tekst sam polako ide prema dolje dok sviraš, pa ne moraš listati rukama. Brzinu mijenjaš s − i + (1 = sporo, 12 = brzo). Razmaknica pokreće i zaustavlja.</dd>
-            <dt>＋ Nova</dt><dd>Upisuješ novu pjesmu: naslov, izvođač, kategorija i tekst s akordima (akordi u retku iznad stiha). Desno odmah vidiš kako će izgledati. <b>B</b>, <i>I</i> i <mark>istakni</mark> oblikuju označeni tekst.</dd>
-            <dt>Set lista</dt><dd>Popis pjesama za jedan nastup (npr. „Svadba 14.6.“) – redoslijed, tonalitet po pjesmi, izvoz u PDF/Word.</dd>
-          </dl>
-        </details>
-        <div class="kartice" id="pocetna-kartice"></div>
+        <div id="pocetna-plocice"></div>
+        <h2>Kako se koristi <small>– stisni pločicu za objašnjenje</small></h2>
+        <div class="plocice">
+          <details class="plocica pomoc-plocica"><summary><i class="pl-ikona"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></i><b>Traženje</b><span>Po naslovu, izvođaču ili riječima iz pjesme</span></summary><p>Upiši gore bilo koje riječi kojih se sjećaš, i ako ne znaš naslov. Redoslijed, nastavci, kvačice i mala greška ne smetaju. Na PC-u tipka / skače u tražilicu.</p></details>
+          <details class="plocica pomoc-plocica"><summary><i class="pl-ikona"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></i><b>Listanje</b><span>Prstom lijevo / desno na sljedeću pjesmu</span></summary><p>Na dnu pjesme su prethodna i sljedeća pjesma. Na tabletu i mobitelu povuci prstom lijevo ili desno, na PC-u tipke ← i →. Lista se ono što je u popisu: odabrana kategorija, slovo, rezultat traženja ili set lista.</p></details>
+          <details class="plocica pomoc-plocica"><summary><i class="pl-ikona"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><b>Na sceni</b><span>Veliki prikaz za svirku, ekran se ne gasi</span></summary><p>Otvori pjesmu i stisni 🎤 Na sceni. Sve pjesme su istim fontom i iste veličine; A− i A+ mijenjaju veličinu za sve odjednom. Gumbima ◀ ▶ ili povlačenjem prsta ideš na drugu pjesmu. Esc ili ✕ zatvara.</p></details>
+          <details class="plocica pomoc-plocica"><summary><i class="pl-ikona"><svg viewBox="0 0 24 24"><path d="M12 4v14M7 13l5 5 5-5M5 21h14"/></svg></i><b>Automatski skrol</b><span>Tekst sam polako ide prema dolje</span></summary><p>U pjesmi stisni ▶ kod „Automatski skrol“. Brzinu mijenjaš s − i + (1 = sporo, 12 = brzo). Na PC-u razmaknica pokreće i zaustavlja.</p></details>
+          <details class="plocica pomoc-plocica"><summary><i class="pl-ikona"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></i><b>Promjena tonaliteta</b><span>Svi akordi za pola tona gore ili dolje</span></summary><p>U pjesmi kod „Tonalitet“ stisni − ili +. Akordi se promijene odmah i aplikacija to zapamti za tu pjesmu. Klik na broj u sredini vraća izvorni tonalitet. U set listi svaka pjesma može imati svoj tonalitet.</p></details>
+          <details class="plocica pomoc-plocica"><summary><i class="pl-ikona"><svg viewBox="0 0 24 24"><path d="M3 6h13M3 12h9M3 18h9M18 11v8M14 15h8"/></svg></i><b>Pjesma u set listu</b><span>Složi popis za nastup</span></summary><p>Otvori pjesmu i stisni „Set lista“ pokraj zvjezdice. Odaberi listu ili upiši ime nove, npr. „Svadba 14.6.“. U listi pjesme poredaš povlačenjem, a cijelu listu možeš izvesti u PDF ili Word.</p></details>
+        </div>
       </div>
       <article class="pjesma" id="pjesma" hidden>
         <div class="pjesma-glava">
-          <a class="natrag" href="#/" title="Natrag na popis"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+          <a class="natrag" id="p-natrag" href="#/popis" title="Natrag na popis"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
           <div class="naslovi">
             <div class="izvodjac" id="p-izvodjac"></div>
             <h1 id="p-naslov"></h1>
