@@ -360,6 +360,7 @@ const App = (() => {
     if (kontekstSeta) oz.unshift(`Set: ${kontekstSeta.set.naziv} · ${kontekstSeta.indeks + 1}/${kontekstSeta.set.stavke.length}`);
     $('#p-oznake').innerHTML = oz.map((o) => `<span class="oznaka">${esc(o)}</span>`).join('');
     $('#p-fav').classList.toggle('aktivno', omiljene.has(p.id));
+    oznaciUSetu();
     const t = transponirano(p, pomak);
     const el = $('#p-tekst');
     el.className = 'tekst' + (post.stupci ? ' stupci' : '');
@@ -615,6 +616,12 @@ const App = (() => {
       };
     });
   }
+  // gumb pokraj zvjezdice: istaknut kad je otvorena pjesma već u nekoj set listi
+  function oznaciUSetu() {
+    const u = trenutna ? setliste.filter((s) => s.stavke.some((x) => x.id === trenutna.id)).map((s) => s.naziv) : [];
+    $('#p-set').classList.toggle('u-setu', u.length > 0);
+    $('#p-set').title = u.length ? 'U set listi: ' + u.join(', ') : 'Stavi pjesmu u set listu';
+  }
   function dijalogSet() {
     if (!trenutna) return;
     const p = trenutna;
@@ -624,6 +631,7 @@ const App = (() => {
         const ima = s.stavke.some((x) => x.id === p.id);
         return `<li><span>${esc(s.naziv)} <small style="color:var(--tekst2)">(${s.stavke.length})</small></span><button type="button" data-id="${s.id}" class="${ima ? 'dodano' : ''}">${ima ? '✓ dodano' : '＋ dodaj'}</button></li>`;
       }).join('') || '<li class="sitno">Još nema set lista – upiši ime nove.</li>';
+      oznaciUSetu();
     };
     crtaj();
     $('#set-izbor').onclick = (e) => {
@@ -935,7 +943,7 @@ const App = (() => {
     $('#k-sporije').onclick = () => { post.brzina = Math.max(1, post.brzina - 1); spremiPost(); $('#k-brzina').textContent = post.brzina; };
     $('#k-brze').onclick = () => { post.brzina = Math.min(12, post.brzina + 1); spremiPost(); $('#k-brzina').textContent = post.brzina; };
     $('#k-scena').onclick = otvoriScenu;
-    $('#k-set').onclick = dijalogSet;
+    $('#k-set').onclick = $('#p-set').onclick = dijalogSet;
     const stavkaTrenutne = () => [{ pjesma: trenutna, pomak: pomakTrenutne() }];
     $('#k-pdf').onclick = () => Izvoz.pdf(stavkaTrenutne(), { stupci: post.stupci }, trenutna.naslov);
     $('#k-ispis').onclick = () => Izvoz.pdf(stavkaTrenutne(), { stupci: post.stupci }, trenutna.naslov);

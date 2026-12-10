@@ -120,7 +120,10 @@ mark { background: #efdc86; color: #1d1e20; border-radius: 2px; padding: 0 1px; 
 .pjesma h1 { margin: 2px 0 4px; font-weight: 800; font-size: 26px; }
 .oznake { display: flex; gap: 6px; flex-wrap: wrap; }
 .oznaka { font-size: 11px; background: var(--povrsina2); color: var(--tekst2); padding: 2px 8px; border-radius: 999px; }
-.glava-gumbi { display: flex; gap: 2px; }
+.glava-gumbi { display: flex; gap: 2px; align-items: flex-start; }
+#p-set { white-space: nowrap; font-size: 13px; }
+#p-set.u-setu { color: var(--naglasak); background: var(--povrsina2); }
+@media (max-width: 640px) { #p-set span { display: none; } }
 .tekst-okvir { margin-top: 16px; overflow-x: auto; overscroll-behavior-x: contain; }
 .tekst { font-family: var(--mono); font-size: var(--font-pjesma); line-height: 1.35; white-space: pre; }
 .tekst.stupci { column-count: 2; column-gap: 48px; column-rule: 1px solid var(--rub); }
@@ -151,7 +154,7 @@ mark { background: #efdc86; color: #1d1e20; border-radius: 2px; padding: 0 1px; 
 .akcije button { border: 1px solid var(--graphit); background: transparent; border-radius: var(--r-gumb); padding: 8px; font-weight: 600; }
 :root[data-tema="tamna"] .akcije button { border-color: var(--rub); }
 .akcije button:hover { background: var(--povrsina2); }
-button.primarni, .akcije button.primarni { background: var(--oliv-dunkel); border: 1px solid var(--oliv-dunkel); color: #fff; border-radius: var(--r-gumb); padding: 8px 14px; font-weight: 600; }
+button.primarni, .akcije button.primarni, .dijalog-gumbi button.primarni, .dijalog .dva button.primarni, .dijalog .red button.primarni { background: var(--oliv-dunkel); border: 1px solid var(--oliv-dunkel); color: #fff; border-radius: var(--r-gumb); padding: 8px 14px; font-weight: 600; }
 button.primarni:hover { background: var(--oliv) !important; }
 .dva { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .slicne ul { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; }
