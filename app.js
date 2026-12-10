@@ -144,36 +144,62 @@ const App = (() => {
     }
     return gr + (a.length - i) + (b.length - j) <= 1;
   }
-  function ocijeni(p, qw, qk) {
+  // Koliko riječ iz pjesme odgovara upisanoj: 1 = isti početak, manje = drugi nastavak, ijekavica/ekavica ili tipfeler, 0 = ne.
+  const ekav = (w) => w.replace(/ije|je/g, 'e');
+  function slicnost(w, q) {
+    if (w.startsWith(q)) return 1;
+    if (q.length < 4 || w[0] !== q[0]) return 0;
+    const we = ekav(w), qe = ekav(q);
+    if (qe.length >= 3 && we.startsWith(qe)) return 0.9; // mlijeko / mleko
+    if (q.length < 5) return w.length === 4 && w.slice(0, 3) === q.slice(0, 3) ? 0.7 : 0; // ruza / ruzo
+    let z = 0; while (z < we.length && z < qe.length && we[z] === qe[z]) z++;
+    if (z >= Math.max(4, qe.length - 2) && we.length - z <= 3) return 0.8; // djevojko / djevojka
+    return blizu(w, q) || blizu(w.slice(0, q.length), q) ? 0.6 : 0;
+  }
+  function ocijeni(p, qw, qk, sl, tez) {
     const ix = indeks(p);
     if (ix.nk.startsWith(qk)) return { b: 1000 - ix.nk.length };
-    const uNaslovu = qw.every((q) => imaPocetak(ix.n, q));
-    if (uNaslovu) return { b: 800 - ix.n.length };
+    if (qw.every((q) => imaPocetak(ix.n, q))) return { b: 800 - ix.n.length };
     if (ix.nk.includes(qk) && qk.length >= 3) return { b: 700 };
     if (qw.every((q) => imaPocetak(ix.n, q) || imaPocetak(ix.a, q))) return { b: 600 };
-    if (qk.length >= 3) {
-      // fraza u stihu (npr. "ajde jano konja")
-      const qf = ' ' + qw.join(' ');
-      let r = ix.tr.findIndex((t) => t.includes(qf));
-      if (r >= 0) return { b: r === 0 ? 450 : 400, red: ix.stihovi[r] };
-      r = ix.tk.findIndex((t) => t.includes(qk));
-      if (r >= 0 && qk.length >= 5) return { b: 300, red: ix.stihovi[r] };
-      if (qw.every((q) => imaPocetak(ix.sve, q))) {
-        r = ix.sr.findIndex((w) => qw.every((q) => imaPocetak(w, q)));
-        if (r < 0) { const naj = [...qw].sort((a, b) => b.length - a.length)[0]; r = ix.sr.findIndex((w) => imaPocetak(w, naj)); }
-        return { b: 200, red: ix.stihovi[r] };
-      }
+    if (qk.length < 3) return null;
+    // fraza u stihu (npr. "ajde jano konja"), i kad prelazi u sljedeći redak
+    const qf = ' ' + qw.join(' ');
+    let r = ix.tr.findIndex((t) => t.includes(qf));
+    if (r >= 0) return { b: r === 0 ? 450 : 440, red: ix.stihovi[r] };
+    if (qw.length > 1) {
+      r = ix.tr.findIndex((t, i) => i + 1 < ix.tr.length && (t + ix.tr[i + 1]).includes(qf));
+      if (r >= 0) return { b: 430, red: ix.stihovi[r] + ' / ' + ix.stihovi[r + 1] };
     }
-    // tipfeler u naslovu ili izvođaču
-    const duge = qw.filter((q) => q.length >= 4);
-    if (duge.length && duge.length === qw.length && duge.every((q) => [...ix.n, ...ix.a].some((w) => blizu(w.slice(0, q.length), q) || blizu(w, q)))) return { b: 100 };
-    return null;
+    // naslov ili izvođač s tipfelerom / drugim nastavkom
+    if (qw.every((q) => [...ix.n, ...ix.a].some((w) => sl(w, q)))) return { b: 420 };
+    if (qk.length >= 5) {
+      r = ix.tk.findIndex((t) => t.includes(qk));
+      if (r >= 0) return { b: 410, red: ix.stihovi[r] };
+    }
+    // riječi bilo gdje u pjesmi, bilo kojim redom; kod 3+ riječi smije koja i faliti (rjeđe riječi vrijede više)
+    const naj = (lista, q) => { let m = 0; for (const w of lista) { const x = sl(w, q); if (x > m) { m = x; if (m === 1) break; } } return m; };
+    let ima = 0, uk = 0, pogodenih = 0;
+    qw.forEach((q, i) => { const m = Math.max(naj(ix.sve, q), naj(ix.n, q), naj(ix.a, q)); if (m) pogodenih++; ima += m * tez[i]; uk += tez[i]; });
+    if (pogodenih < qw.length && (qw.length < 3 || pogodenih < 2 || ima / uk < 0.6)) return null;
+    let najR = -1, najV = 0;
+    ix.sr.forEach((w, i) => {
+      let v = 0;
+      qw.forEach((q, k) => { v += tez[k] * Math.max(naj(w, q), i + 1 < ix.sr.length ? 0.7 * naj(ix.sr[i + 1], q) : 0); });
+      if (v > najV + 1e-9) { najV = v; najR = i; }
+    });
+    if (najR < 0) return null;
+    return { b: 100 + 120 * (ima / uk) + 180 * (najV / uk), red: ix.stihovi[najR] };
   }
   function trazi(lista, upit) {
-    const qw = rijeci(upit), qk = qw.join('');
+    const qw = [...new Set(rijeci(upit))], qk = rijeci(upit).join('');
     if (!qk) return lista.map((p) => ({ p }));
+    const pamti = new Map(qw.map((q) => [q, new Map()]));
+    const sl = (w, q) => { const m = pamti.get(q); let v = m.get(w); if (v === undefined) { v = slicnost(w, q); m.set(w, v); } return v; };
+    // rijetka riječ ("konja") govori više od česte ("je", "ljubav")
+    const tez = qw.map((q) => { let n = 0; for (const p of lista) if (imaPocetak(indeks(p).sve, q)) n++; return 0.3 + Math.log((lista.length + 1) / (n + 1)); });
     const rez = [];
-    for (const p of lista) { const o = ocijeni(p, qw, qk); if (o) rez.push({ p, ...o }); }
+    for (const p of lista) { const o = ocijeni(p, qw, qk, sl, tez); if (o) rez.push({ p, ...o }); }
     rez.sort((a, b) => b.b - a.b || a.p.naslov.localeCompare(b.p.naslov, 'hr'));
     return rez;
   }
@@ -183,7 +209,7 @@ const App = (() => {
     return String(tekst).split(/([\p{L}\p{N}]+)/u).map((dio, i) => {
       if (i % 2 === 0) return esc(dio);
       const w = rijeci(dio)[0] || '';
-      return qw.some((q) => w.startsWith(q) || (q.startsWith(w) && w.length > 2)) ? '<mark>' + esc(dio) + '</mark>' : esc(dio);
+      return w && qw.some((q) => slicnost(w, q)) ? '<mark>' + esc(dio) + '</mark>' : esc(dio);
     }).join('');
   }
   function kategorijaPopis() {
@@ -194,16 +220,28 @@ const App = (() => {
     return lista;
   }
   let rezultati = [];   // [{p, b, red}]
-  let traziSve = false; // u kategoriji nema ništa -> traži u svima
+  let izDrugih = 0;     // koliko je pogodaka iz drugih kategorija (na kraju popisa)
+  let ponuda = [];      // prijedlozi ispod tražilice: naslovi + pogoci u tekstu
   function filtriraj() {
     let lista = kategorijaPopis();
-    traziSve = false;
+    izDrugih = 0;
     if (filter.trazi.trim()) {
-      rezultati = trazi(lista, filter.trazi);
-      if (!rezultati.length && lista !== pjesme) { rezultati = trazi(pjesme, filter.trazi); traziSve = rezultati.length > 0; }
+      // traži uvijek u svim pjesmama; odabrana kategorija ide prva, ostale iza nje
+      const sve = trazi(pjesme, filter.trazi);
+      const naslovi = sve.filter((r) => !r.red), stihovi = sve.filter((r) => r.red);
+      const brN = Math.min(naslovi.length, Math.max(5, 10 - stihovi.length));
+      ponuda = [...naslovi.slice(0, brN), ...stihovi.slice(0, 10 - brN)];
+      if (lista === pjesme) rezultati = sve;
+      else {
+        const uKat = new Set(lista);
+        const ovdje = sve.filter((r) => uKat.has(r.p)), drugdje = sve.filter((r) => !uKat.has(r.p));
+        izDrugih = drugdje.length;
+        rezultati = [...ovdje, ...drugdje];
+      }
     } else {
       if (filter.slovo) lista = lista.filter((p) => pocetnoSlovo(p.naslov) === filter.slovo);
       rezultati = lista.map((p) => ({ p }));
+      ponuda = [];
     }
     prikazane = rezultati.map((r) => r.p);
     return rezultati;
@@ -211,10 +249,11 @@ const App = (() => {
   function crtajListu() {
     const lista = filtriraj();
     const q = filter.trazi.trim();
-    $('#broj').textContent = lista.length + (lista.length === 1 ? ' pjesma' : ' pjesama') + (traziSve ? ' (u svim kategorijama)' : '');
-    $('#lista').innerHTML = lista.length ? lista.slice(0, 400).map(({ p, red }) => `<li><a href="#/p/${encodeURIComponent(p.id)}" data-id="${esc(p.id)}" class="${trenutna && trenutna.id === p.id ? 'odabrano' : ''}"><span class="n">${q ? oznaciRijeci(p.naslov, q) : esc(p.naslov)}</span>${omiljene.has(p.id) ? '<span class="z">★</span>' : ''}<span class="i">${q ? oznaciRijeci(p.izvodjac || '', q) : esc(p.izvodjac || '')}</span>${red ? `<span class="stih">… ${oznaciRijeci(red, q)}</span>` : ''}</a></li>`).join('')
-      : `<li class="prazno">${q ? 'Ništa nije pronađeno za „' + esc(q) + '“. Probaj samo početak riječi ili drugu riječ iz pjesme.' : 'Nema pjesama za ovaj odabir.'}</li>`;
+    $('#broj').textContent = lista.length + (lista.length === 1 ? ' pjesma' : ' pjesama') + (izDrugih ? ` (${izDrugih} iz drugih kategorija)` : '');
+    $('#lista').innerHTML = lista.length ? lista.slice(0, 400).map(({ p, red }, i) => `${izDrugih && i === lista.length - izDrugih ? '<li class="skupina-l">Iz drugih kategorija</li>' : ''}<li><a href="#/p/${encodeURIComponent(p.id)}" data-id="${esc(p.id)}" class="${trenutna && trenutna.id === p.id ? 'odabrano' : ''}"><span class="n">${q ? oznaciRijeci(p.naslov, q) : esc(p.naslov)}</span>${omiljene.has(p.id) ? '<span class="z">★</span>' : ''}<span class="i">${q ? oznaciRijeci(p.izvodjac || '', q) : esc(p.izvodjac || '')}</span>${red ? `<span class="stih">… ${oznaciRijeci(red, q)}</span>` : ''}</a></li>`).join('')
+      : `<li class="prazno">${q ? 'Ništa nije pronađeno za „' + esc(q) + '“. Probaj neku drugu riječ iz pjesme.' : 'Nema pjesama za ovaj odabir.'}</li>`;
     crtajPrijedloge();
+    crtajListanje(); // drugi popis = druga prethodna i sljedeća
   }
 
   let prijedlogIndeks = -1;
@@ -222,11 +261,12 @@ const App = (() => {
     const box = $('#prijedlozi'), inp = $('#trazi');
     const q = filter.trazi.trim();
     if (!q || document.activeElement !== inp) { box.hidden = true; inp.setAttribute('aria-expanded', 'false'); return; }
-    const top = rezultati.slice(0, 8);
+    const top = ponuda;
+    const skupina = (i) => { const t = !!top[i].red; return i === 0 || t !== !!top[i - 1].red ? `<div class="skupina-p">${t ? 'U tekstu pjesme' : 'Naslov ili izvođač'}</div>` : ''; };
     prijedlogIndeks = Math.min(prijedlogIndeks, top.length - 1);
     box.innerHTML = top.length
-      ? top.map(({ p, red }, i) => `<a href="#/p/${encodeURIComponent(p.id)}" role="option" class="${i === prijedlogIndeks ? 'aktivno' : ''}" data-i="${i}"><b>${oznaciRijeci(p.naslov, q)}</b><small>${esc(p.izvodjac || (p.kategorije || [])[0] || '')}</small>${red ? `<span>… ${oznaciRijeci(red, q)}</span>` : ''}</a>`).join('')
-        + (rezultati.length > 8 ? `<div class="vise">još ${rezultati.length - 8} u popisu lijevo · Enter otvara prvu</div>` : '')
+      ? top.map(({ p, red }, i) => `${skupina(i)}<a href="#/p/${encodeURIComponent(p.id)}" role="option" class="${i === prijedlogIndeks ? 'aktivno' : ''}" data-i="${i}"><b>${oznaciRijeci(p.naslov, q)}</b><small>${esc(p.izvodjac || (p.kategorije || [])[0] || '')}</small>${red ? `<span>… ${oznaciRijeci(red, q)}</span>` : ''}</a>`).join('')
+        + (rezultati.length > top.length ? `<div class="vise">još ${rezultati.length - top.length} u popisu · Enter otvara prvu</div>` : '')
       : '<div class="vise">Ništa nije pronađeno</div>';
     box.hidden = false;
     inp.setAttribute('aria-expanded', 'true');
@@ -349,6 +389,7 @@ const App = (() => {
     trenutna = p;
     kontekstSeta = set ? { set, indeks } : null;
     crtajPjesmu();
+    crtajListanje();
     $('#pjesma-okvir').scrollTop = 0;
     $('#tijelo').scrollTop = 0;
     $$('#lista a').forEach((a) => a.classList.toggle('odabrano', a.dataset.id === id));
@@ -363,6 +404,7 @@ const App = (() => {
     $('#pjesma').hidden = sto !== 'pjesma';
     $('#setliste').hidden = sto !== 'setliste';
     $('#kontrole').hidden = sto !== 'pjesma';
+    $('#listanje').hidden = sto !== 'pjesma';
     $('#tijelo').classList.toggle('bez-kontrola', sto !== 'pjesma');
     document.body.classList.toggle('otvoreno', sto !== 'pocetna');
     trenutna = null;
@@ -420,10 +462,32 @@ const App = (() => {
       if (i < 0 || i >= kontekstSeta.set.stavke.length) return null;
       return { id: kontekstSeta.set.stavke[i].id, set: kontekstSeta.set, indeks: i };
     }
-    const i = prikazane.findIndex((p) => p.id === trenutna.id);
-    if (i < 0) return null;
-    const n = prikazane[i + smjer];
-    return n ? { id: n.id } : null;
+    const { lista, i } = redListanja();
+    const n = lista[i + smjer];
+    return i >= 0 && n ? { id: n.id } : null;
+  }
+  // Lista se po prikazanom popisu; ako otvorena pjesma nije u njemu (npr. nasumična), po cijeloj pjesmarici.
+  function redListanja() {
+    const nadji = (l) => l.findIndex((p) => p.id === trenutna.id);
+    const i = nadji(prikazane);
+    return i >= 0 ? { lista: prikazane, i, popis: true } : { lista: pjesme, i: nadji(pjesme), popis: false };
+  }
+  function crtajListanje() {
+    $('#listanje').hidden = !trenutna || $('#pjesma').hidden;
+    if ($('#listanje').hidden) return;
+    for (const [id, smjer] of [['#l-prije', -1], ['#l-dalje', 1]]) {
+      const n = susjedna(smjer), p = n && poId.get(n.id);
+      $(id).disabled = !n;
+      $(id + ' span').textContent = p ? p.naslov : '';
+    }
+    let broj, gdje;
+    if (kontekstSeta) { broj = [kontekstSeta.indeks + 1, kontekstSeta.set.stavke.length]; gdje = kontekstSeta.set.naziv; }
+    else {
+      const { lista, i, popis } = redListanja();
+      broj = [i + 1, lista.length];
+      gdje = !popis ? 'Sve pjesme' : filter.trazi.trim() ? 'Pronađeno' : [filter.kat === '★' ? 'Omiljene' : filter.kat === '-' ? 'Ostalo' : filter.kat || 'Sve pjesme', filter.slovo].filter(Boolean).join(' · ');
+    }
+    $('#l-mjesto').innerHTML = `<b>${broj[0]} / ${broj[1]}</b><small>${esc(gdje)}</small>`;
   }
   function crtajScenu() {
     const p = trenutna;
@@ -457,11 +521,12 @@ const App = (() => {
     $('#scena').hidden = true;
     if (budnost) { budnost.release().catch(() => {}); budnost = null; }
   }
-  function sljedecaNaSceni(smjer) {
+  function listaj(smjer) { // i u običnom prikazu i Na sceni
     const n = susjedna(smjer);
     if (!n) return;
     zaustaviSkrol();
-    location.hash = n.set ? `#/set/${n.set.id}/${n.indeks}` : `#/p/${encodeURIComponent(n.id)}`;
+    // zamijeni adresu: tipka Natrag vraća na popis, a ne kroz sve prelistane pjesme
+    location.replace(n.set ? `#/set/${n.set.id}/${n.indeks}` : `#/p/${encodeURIComponent(n.id)}`);
   }
 
   // ---------- set liste ----------
@@ -794,12 +859,13 @@ const App = (() => {
     $('#prijedlozi').addEventListener('mousedown', (e) => e.preventDefault()); // da klik ne zatvori popis prije otvaranja
     $('#prijedlozi').addEventListener('click', (e) => { if (e.target.closest('a')) { $('#prijedlozi').hidden = true; $('#trazi').blur(); } });
     $('#trazi').addEventListener('keydown', (e) => {
-      const n = Math.min(8, rezultati.length);
+      const n = ponuda.length;
       if (e.key === 'ArrowDown' && n) { e.preventDefault(); prijedlogIndeks = (prijedlogIndeks + 1) % n; crtajPrijedloge(); }
       else if (e.key === 'ArrowUp' && n) { e.preventDefault(); prijedlogIndeks = prijedlogIndeks <= 0 ? n - 1 : prijedlogIndeks - 1; crtajPrijedloge(); }
       else if (e.key === 'Escape') { if (!$('#prijedlozi').hidden) $('#prijedlozi').hidden = true; else { e.target.value = ''; filter.trazi = ''; crtajListu(); } }
       else if (e.key === 'Enter') {
-        const r = rezultati[Math.max(0, prijedlogIndeks)];
+        clearTimeout(tt); crtajListu(); // i kad se Enter pritisne prije nego popis stigne
+        const r = ponuda[Math.max(0, prijedlogIndeks)];
         if (r) { location.hash = '#/p/' + encodeURIComponent(r.p.id); $('#prijedlozi').hidden = true; e.target.blur(); }
       }
     });
@@ -883,8 +949,8 @@ const App = (() => {
     $('#g-nova').onclick = () => dijalogUredi(null);
     // na sceni
     $('#s-zatvori').onclick = zatvoriScenu;
-    $('#s-prije').onclick = () => sljedecaNaSceni(-1);
-    $('#s-dalje').onclick = () => sljedecaNaSceni(1);
+    $('#s-prije').onclick = $('#l-prije').onclick = () => listaj(-1);
+    $('#s-dalje').onclick = $('#l-dalje').onclick = () => listaj(1);
     $('#s-gore').onclick = () => postaviPomak(pomakTrenutne() + 1);
     $('#s-dolje').onclick = () => postaviPomak(pomakTrenutne() - 1);
     // A− / A+ na sceni mijenja istu veličinu kao u pjesmarici – sve pjesme ostaju jednake
@@ -893,21 +959,29 @@ const App = (() => {
     $('#g-nasumicna').onclick = () => { if (!pjesme.length) return; const p = pjesme[Math.floor(Math.random() * pjesme.length)]; location.hash = '#/p/' + encodeURIComponent(p.id); };
     $('#s-skrol').onclick = prebaciSkrol;
     let dodir = null;
-    $('#s-tekst-okvir').addEventListener('touchstart', (e) => { dodir = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
-    $('#s-tekst-okvir').addEventListener('touchend', (e) => {
-      if (!dodir) return;
-      const dx = e.changedTouches[0].clientX - dodir.x, dy = e.changedTouches[0].clientY - dodir.y;
-      if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 2) sljedecaNaSceni(dx < 0 ? 1 : -1);
-      dodir = null;
-    });
+    // povlačenje lijevo/desno lista pjesme; ako je stih širi od ekrana, prvo se pomiče tekst, a lista tek od ruba
+    for (const [okvir, skroler] of [['#s-tekst-okvir', '#s-tekst-okvir'], ['#pjesma', '#p-tekst-okvir']]) {
+      $(okvir).addEventListener('touchstart', (e) => {
+        if (e.touches.length > 1) { dodir = null; return; } // dva prsta = zumiranje
+        const sk = $(skroler), uTekstu = sk.contains(e.target), kraj = sk.scrollWidth - sk.clientWidth;
+        dodir = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), dalje: !uTekstu || sk.scrollLeft >= kraj - 2, natrag: !uTekstu || sk.scrollLeft <= 2 };
+      }, { passive: true });
+      $(okvir).addEventListener('touchcancel', () => { dodir = null; });
+      $(okvir).addEventListener('touchend', (e) => {
+        if (!dodir) return;
+        const d = dodir; dodir = null;
+        const dx = e.changedTouches[0].clientX - d.x, dy = e.changedTouches[0].clientY - d.y;
+        if (Date.now() - d.t > 800 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;
+        if (dx < 0 ? d.dalje : d.natrag) listaj(dx < 0 ? 1 : -1);
+      });
+    }
     document.addEventListener('keydown', (e) => {
       if (e.target.closest('input, textarea, select, dialog')) return;
       const scena = !$('#scena').hidden;
       if (!trenutna) return;
       if (e.key === ' ') { e.preventDefault(); prebaciSkrol(); }
       else if (scena && e.key === 'Escape') zatvoriScenu();
-      else if (scena && e.key === 'ArrowRight') sljedecaNaSceni(1);
-      else if (scena && e.key === 'ArrowLeft') sljedecaNaSceni(-1);
+      else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.altKey && !e.ctrlKey && !e.metaKey && (scena || !$('#pjesma').hidden)) { e.preventDefault(); listaj(e.key === 'ArrowRight' ? 1 : -1); }
       else if (e.key === 'PageDown' || e.key === 'PageUp') {
         e.preventDefault();
         const el = skrolKontejner();

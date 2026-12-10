@@ -26,7 +26,7 @@
     </a>
     <label class="trazi">
       <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
-      <input id="trazi" type="search" placeholder="Traži pjesmu, izvođača ili stih …" autocomplete="off" role="combobox" aria-controls="prijedlozi" aria-expanded="false">
+      <input id="trazi" type="search" placeholder="Naslov, izvođač ili riječi iz pjesme …" autocomplete="off" role="combobox" aria-controls="prijedlozi" aria-expanded="false">
       <div class="prijedlozi" id="prijedlozi" role="listbox" hidden></div>
     </label>
     <nav class="vrh-gumbi">
@@ -53,6 +53,7 @@
         <details class="pomoc">
           <summary>Kako radi? (Na sceni, automatski skrol, nova pjesma)</summary>
           <dl>
+            <dt>◀ ▶ Listanje</dt><dd>Na dnu pjesme su prethodna i sljedeća pjesma. Na tabletu i mobitelu povuci prstom lijevo ili desno, na PC-u tipke ← i →. Lista se ono što je u popisu: odabrana kategorija, slovo, rezultat traženja ili set lista.</dd>
             <dt>🎤 Na sceni</dt><dd>Pjesma za svirku u istom prozoru, na tamnoj pozadini: sve pjesme istim fontom i iste veličine kao u pjesmarici; duža pjesma ide dalje prema dolje (skrol). A− i A+ mijenjaju veličinu za sve pjesme odjednom. Ekran se ne gasi. Ako si pjesmu otvorio iz set liste, gumbima ◀ ▶ (ili strelicama, ili povlačenjem prsta lijevo/desno) ideš na prethodnu i sljedeću pjesmu iz liste. Esc ili ✕ zatvara.</dd>
             <dt>▶ Automatski skrol</dt><dd>Tekst sam polako ide prema dolje dok sviraš, pa ne moraš listati rukama. Brzinu mijenjaš s − i + (1 = sporo, 12 = brzo). Razmaknica pokreće i zaustavlja.</dd>
             <dt>＋ Nova</dt><dd>Upisuješ novu pjesmu: naslov, izvođač, kategorija i tekst s akordima (akordi u retku iznad stiha). Desno odmah vidiš kako će izgledati. <b>B</b>, <i>I</i> i <mark>istakni</mark> oblikuju označeni tekst.</dd>
@@ -77,6 +78,11 @@
         <div class="tekst-okvir" id="p-tekst-okvir"><div class="tekst" id="p-tekst"></div></div>
         <div class="koristeni"><span>Korišteni akordi:</span> <span id="p-akordi"></span></div>
       </article>
+      <nav class="listanje" id="listanje" aria-label="Listanje pjesama" hidden>
+        <button id="l-prije" title="Prethodna pjesma (←)"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg><span></span></button>
+        <div id="l-mjesto"></div>
+        <button id="l-dalje" title="Sljedeća pjesma (→)"><span></span><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+      </nav>
 
       <!-- ===== Set liste ===== -->
       <section class="setliste" id="setliste" hidden></section>

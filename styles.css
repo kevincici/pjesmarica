@@ -72,6 +72,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .prijedlozi b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prijedlozi small { color: var(--tekst2); font-size: 12px; white-space: nowrap; }
 .prijedlozi span { grid-column: 1 / -1; font-size: 12px; color: var(--tekst2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skupina-p, .skupina-l { padding: 8px 10px 3px; font-size: 11px; font-weight: 700; letter-spacing: .03em; color: var(--tekst2); }
+.skupina-l { border-top: 1px solid var(--rub); margin-top: 6px; }
 .prijedlozi .vise { padding: 6px 10px; font-size: 12px; color: var(--tekst2); }
 mark { background: #efdc86; color: #1d1e20; border-radius: 2px; padding: 0 1px; }
 .pjesme .stih { flex-basis: 100%; font-size: 12px; color: var(--tekst2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -83,11 +85,25 @@ mark { background: #efdc86; color: #1d1e20; border-radius: 2px; padding: 0 1px; 
 .pjesme li a.odabrano { background: var(--salbei); color: var(--graphit); }
 .pjesme .n { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pjesme .i { font-size: 12px; color: var(--tekst2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+.pjesme .odabrano .i, .pjesme .odabrano .stih { color: var(--graphit); }
 .pjesme .z { color: #d4a72c; font-size: 12px; }
 .pjesme .prazno { padding: 20px; color: var(--tekst2); }
 
 /* Pjesma */
-.pjesma-okvir { overflow-y: auto; min-height: 0; padding: 18px 24px 80px; }
+.pjesma-okvir { overflow-y: auto; min-height: 0; padding: 18px 24px 80px; display: flex; flex-direction: column; overscroll-behavior-x: contain; }
+.pjesma-okvir > * { flex: none; }
+.tijelo:not(.bez-kontrola) .pjesma-okvir { padding-bottom: 0; }
+/* Listanje: uvijek na istom mjestu, na dnu */
+.listanje { position: sticky; bottom: 0; margin-top: auto; max-width: 1100px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 10px 0; background: var(--pozadina); z-index: 3; }
+.listanje button { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; padding: 6px 12px; border: 1px solid var(--rub); border-radius: var(--r-karta); background: var(--povrsina); color: var(--tekst); font-weight: 600; font-size: 14px; }
+.listanje button:last-child { justify-content: flex-end; }
+.listanje button:hover:not(:disabled) { border-color: var(--oliv); }
+.listanje button:disabled { opacity: .35; }
+.listanje button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.listanje svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#l-mjesto { text-align: center; line-height: 1.25; min-width: 84px; }
+#l-mjesto b { display: block; font-size: 14px; }
+#l-mjesto small { display: block; font-size: 11px; color: var(--tekst2); max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pocetna h1 { font-weight: 800; margin: 8px 0; }
 .pocetna p { color: var(--tekst2); max-width: 640px; }
 .kartice { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 18px; }
@@ -104,7 +120,7 @@ mark { background: #efdc86; color: #1d1e20; border-radius: 2px; padding: 0 1px; 
 .oznake { display: flex; gap: 6px; flex-wrap: wrap; }
 .oznaka { font-size: 11px; background: var(--povrsina2); color: var(--tekst2); padding: 2px 8px; border-radius: 999px; }
 .glava-gumbi { display: flex; gap: 2px; }
-.tekst-okvir { margin-top: 16px; overflow-x: auto; }
+.tekst-okvir { margin-top: 16px; overflow-x: auto; overscroll-behavior-x: contain; }
 .tekst { font-family: var(--mono); font-size: var(--font-pjesma); line-height: 1.35; white-space: pre; }
 .tekst.stupci { column-count: 2; column-gap: 48px; column-rule: 1px solid var(--rub); }
 .tekst .blok { break-inside: avoid; padding-bottom: 1.1em; }
@@ -249,6 +265,10 @@ button.primarni:hover { background: var(--oliv) !important; }
   .kontrole .akcije { flex-direction: row; flex-wrap: wrap; }
   .kontrole .akcije .dva { display: flex; }
 }
+/* Uspravni tablet: u zaglavlju samo ikone, da sve stane */
+@media (max-width: 1040px) {
+  .vrh-gumbi span { display: none; }
+}
 /* Mobitel */
 @media (max-width: 760px) {
   .vrh { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
@@ -264,6 +284,9 @@ button.primarni:hover { background: var(--oliv) !important; }
   .kontrole .izgled { display: none; }
   body:not(.otvoreno) .pjesma-okvir, body:not(.otvoreno) .kontrole { display: none; }
   .pjesma-okvir { padding: 10px 8px 90px; overflow: visible; }
+  .tijelo:not(.bez-kontrola) > .pjesma-okvir { flex: 1 0 auto; padding-top: 10px; }
+  .listanje { padding: 8px 0; gap: 6px; }
+  .listanje button { padding: 6px 8px; font-size: 13px; }
   .pjesma { padding: 12px; border-radius: 0; border-left: 0; border-right: 0; }
   .pjesma h1 { font-size: 21px; }
   .natrag { display: block; }
