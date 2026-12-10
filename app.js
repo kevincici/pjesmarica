@@ -959,20 +959,28 @@ const App = (() => {
     $('#g-nasumicna').onclick = () => { if (!pjesme.length) return; const p = pjesme[Math.floor(Math.random() * pjesme.length)]; location.hash = '#/p/' + encodeURIComponent(p.id); };
     $('#s-skrol').onclick = prebaciSkrol;
     let dodir = null;
-    // povlačenje lijevo/desno lista pjesme; ako je stih širi od ekrana, prvo se pomiče tekst, a lista tek od ruba
-    for (const [okvir, skroler] of [['#s-tekst-okvir', '#s-tekst-okvir'], ['#pjesma', '#p-tekst-okvir']]) {
+    // povlačenje lijevo/desno lista pjesme; ako je stih širi od ekrana, kratki potez pomiče tekst, a dugi (preko ruba) lista
+    for (const [okvir, skroler] of [['#scena', '#s-tekst-okvir'], ['.pjesma-okvir', '#p-tekst-okvir']]) {
       $(okvir).addEventListener('touchstart', (e) => {
-        if (e.touches.length > 1) { dodir = null; return; } // dva prsta = zumiranje
+        if (e.touches.length > 1 || e.target.closest('input, textarea, select')) { dodir = null; return; } // dva prsta = zumiranje
+        if (okvir !== '#scena' && $('#pjesma').hidden) { dodir = null; return; } // početna, set liste
         const sk = $(skroler), uTekstu = sk.contains(e.target), kraj = sk.scrollWidth - sk.clientWidth;
-        dodir = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), dalje: !uTekstu || sk.scrollLeft >= kraj - 2, natrag: !uTekstu || sk.scrollLeft <= 2 };
+        dodir = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), dalje: uTekstu ? kraj - sk.scrollLeft : 0, natrag: uTekstu ? sk.scrollLeft : 0 };
       }, { passive: true });
+      // vodoravni potez preuzima aplikacija; inače preglednik uz listanje napravi i svoje „Natrag“ i zatvori Na sceni
+      $(okvir).addEventListener('touchmove', (e) => {
+        if (!dodir || e.touches.length > 1) { dodir = null; return; }
+        const dx = e.touches[0].clientX - dodir.x, dy = e.touches[0].clientY - dodir.y;
+        if (Math.abs(dx) > Math.abs(dy) && (dx < 0 ? dodir.dalje : dodir.natrag) <= 2 && e.cancelable) e.preventDefault();
+      }, { passive: false });
       $(okvir).addEventListener('touchcancel', () => { dodir = null; });
       $(okvir).addEventListener('touchend', (e) => {
         if (!dodir) return;
         const d = dodir; dodir = null;
         const dx = e.changedTouches[0].clientX - d.x, dy = e.changedTouches[0].clientY - d.y;
-        if (Date.now() - d.t > 800 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;
-        if (dx < 0 ? d.dalje : d.natrag) listaj(dx < 0 ? 1 : -1);
+        if (Date.now() - d.t > 2500 || Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        const ostatak = dx < 0 ? d.dalje : d.natrag; // koliko se teksta još moglo pomaknuti
+        if (ostatak <= 2 || Math.abs(dx) >= ostatak + 120) listaj(dx < 0 ? 1 : -1);
       });
     }
     document.addEventListener('keydown', (e) => {

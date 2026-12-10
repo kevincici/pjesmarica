@@ -20,6 +20,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+html, body { overscroll-behavior-x: none; } /* povlačenje lista pjesme, a ne „Natrag“ preglednika */
 body { font-family: var(--schrift); background: var(--pozadina); color: var(--tekst); font-size: 15px; -webkit-tap-highlight-color: transparent; }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -180,15 +181,15 @@ button.primarni:hover { background: var(--oliv) !important; }
 .set-prazno { padding: 20px; color: var(--tekst2); }
 
 /* Na sceni */
-.scena { position: absolute; top: 0; right: 0; bottom: 0; left: 320px; z-index: 30; border-left: 1px solid #000; background: var(--pj-poz, #111); color: var(--tekst, #f2f1ea); display: flex; flex-direction: column; --akord: var(--salbei); }
+.scena { position: absolute; top: 0; right: 0; bottom: 0; left: 320px; z-index: 30; border-left: 1px solid #000; background: var(--pj-poz, #111); color: var(--tekst, #f2f1ea); display: flex; flex-direction: column; --akord: var(--salbei); --tekst: #f2f1ea; --tekst2: #b5b7b0; }
 .scena-vrh { display: flex; align-items: center; gap: 8px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); background: #000; flex-wrap: wrap; }
 .scena-vrh > button { background: #222; color: #fff; border: 0; border-radius: var(--r-gumb); padding: 8px 12px; font-size: 16px; }
 .scena-vrh > button.aktivno { background: var(--oliv-dunkel); }
 .scena-vrh .skupina { border-color: #333; }
 .scena-vrh .skupina button, .scena-vrh .skupina .sredina { background: #222; color: #fff; border-color: #333 !important; }
-.scena-naslov { flex: 1; min-width: 160px; font-size: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.scena-naslov span { color: #aaa; font-size: 14px; }
-.scena-tekst { flex: 1; overflow: auto; padding: 12px 16px 40vh; }
+.scena-naslov { color: #fff; flex: 1; min-width: 160px; font-size: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.scena-naslov span { color: #c8c8c2; font-size: 14px; }
+.scena-tekst { flex: 1; overflow: auto; overscroll-behavior-x: contain; padding: 12px 16px 40vh; }
 .scena .tekst.stupci { column-count: 2; column-gap: 40px; column-rule: 1px solid #333; }
 .scena-vrh .skupina button.aktivno { background: var(--oliv-dunkel); }
 
