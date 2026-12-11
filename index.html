@@ -30,6 +30,8 @@
       <div class="prijedlozi" id="prijedlozi" role="listbox" hidden></div>
     </label>
     <nav class="vrh-gumbi">
+      <button class="gumb-ikona samo-fokus" id="g-alati" title="Alati: tonalitet, font, dva stupca, skrol" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Alati</span></button>
+      <button class="gumb-ikona samo-fokus" id="g-fokus-van" title="Izađi iz fokusa (F)"><svg viewBox="0 0 24 24"><path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6"/></svg><span>Izađi</span></button>
       <button class="gumb-ikona" id="g-nasumicna" title="Nasumična pjesma"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2"/><circle cx="16" cy="16" r="1.2"/><circle cx="12" cy="12" r="1.2"/></svg><span>Nasumična</span></button>
       <a class="gumb-ikona" href="#/setliste" title="Set liste"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Set liste</span></a>
       <button class="gumb-ikona" id="g-uvoz" title="Uvoz pjesama"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span>Uvoz</span></button>
@@ -61,6 +63,13 @@
           <details class="plocica pomoc-plocica"><summary><i class="pl-ikona"><svg viewBox="0 0 24 24"><path d="M3 6h13M3 12h9M3 18h9M18 11v8M14 15h8"/></svg></i><b>Pjesma u set listu</b><span>Složi popis za nastup</span></summary><p>Otvori pjesmu i stisni „Set lista“ pokraj zvjezdice. Odaberi listu ili upiši ime nove, npr. „Svadba 14.6.“. U listi pjesme poredaš povlačenjem, a cijelu listu možeš izvesti u PDF ili Word.</p></details>
         </div>
       </div>
+      <div class="fokus-alati" id="fokus-alati">
+        <div class="fa-grupa"><span class="opis">Tonalitet</span><div class="skupina"><button data-za="k-dolje" title="Snizi za pola tona">−</button><button data-za="k-pomak" class="sredina" id="f-pomak" title="Vrati izvorni tonalitet">0</button><button data-za="k-gore" title="Podigni za pola tona">+</button></div><b id="f-kljuc"></b></div>
+        <div class="fa-grupa"><span class="opis">Font</span><div class="skupina"><button data-za="k-manji" title="Manja slova">A−</button><button data-za="k-veci" title="Veća slova">A+</button><button data-za="k-stupci" id="f-stupci" title="Prikaz u dva stupca">▥</button></div>
+          <label class="kvacica"><input type="checkbox" id="f-sirina"> Prilagodi širini</label></div>
+        <div class="fa-grupa"><span class="opis">Skrol</span><button class="velik" data-za="k-skrol" id="f-skrol" title="Pokreni / zaustavi (razmaknica)">▶</button><div class="skupina"><button data-za="k-sporije">−</button><span class="sredina" id="f-brzina">3</span><button data-za="k-brze">+</button></div></div>
+        <button class="primarni" data-za="k-scena" title="Za nastup">🎤 Na sceni</button>
+      </div>
       <article class="pjesma" id="pjesma" hidden>
         <div class="pjesma-glava">
           <a class="natrag" id="p-natrag" href="#/popis" title="Natrag na popis"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
@@ -72,6 +81,7 @@
           <div class="glava-gumbi">
             <button class="gumb-ikona mali" id="p-set" title="Stavi pjesmu u set listu" aria-label="Stavi pjesmu u set listu"><svg viewBox="0 0 24 24"><path d="M3 6h13M3 12h9M3 18h9M18 11v8M14 15h8"/></svg><span>Set lista</span></button>
             <button class="gumb-ikona mali" id="p-fav" title="Omiljena"><svg viewBox="0 0 24 24"><path d="M12 17.3l-6.2 3.7 1.6-7L2 9.3l7.1-.6L12 2l2.9 6.7 7.1.6-5.4 4.7 1.6 7z"/></svg></button>
+            <button class="gumb-ikona mali" id="p-fokus" title="Fokus: samo pjesma preko cijelog ekrana (F)" aria-label="Fokus"><svg viewBox="0 0 24 24"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg></button>
             <button class="gumb-ikona mali" id="p-uredi" title="Uredi pjesmu"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button>
           </div>
         </div>

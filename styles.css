@@ -348,3 +348,33 @@ button.primarni:hover { background: var(--oliv) !important; }
 .alati button:hover { background: var(--povrsina2); }
 .tekst-polje textarea { width: 100%; border: 1px solid var(--rub); border-radius: var(--r-gumb); padding: 8px 10px; background: var(--pozadina); }
 .opis small { font-weight: 400; }
+
+/* ===== Fokus: samo zaglavlje, pjesma i listanje (v0.10.0) ===== */
+.samo-fokus, .fokus-alati { display: none; }
+body.fokus .samo-fokus { display: inline-flex; }
+.vrh-gumbi .gumb-ikona span { white-space: nowrap; }
+body.fokus .tabovi, body.fokus .slova, body.fokus .popis, body.fokus .kontrole { display: none !important; }
+body.fokus .tijelo, body.fokus .tijelo:not(.bez-kontrola) { display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr; }
+body.fokus .tijelo:not(.bez-kontrola) .pjesma-okvir { grid-column: 1; grid-row: 1; padding: 10px 16px 0; overflow-y: auto; }
+body.fokus .pjesma, body.fokus .listanje { max-width: none; }
+body.fokus .pjesma { padding: 12px 20px 16px; }
+body.fokus .pjesma h1 { font-size: 22px; }
+body.fokus .tekst-okvir { margin-top: 10px; }
+body.fokus .koristeni { display: none; }
+body.fokus .scena { left: 0; }
+body.fokus #g-alati.otvoreno { background: #ffffff2e; }
+body.fokus.alati-otvoreni .fokus-alati { display: flex; }
+.fokus-alati { flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 6px 10px; margin-bottom: 8px; background: var(--povrsina); border: 1px solid var(--rub); border-radius: var(--r-karta); }
+.fa-grupa { display: flex; align-items: center; gap: 8px; }
+.fa-grupa b { min-width: 28px; }
+.fokus-alati .skupina button, .fokus-alati .skupina .sredina { min-height: 38px; }
+.fokus-alati .velik { min-height: 38px; }
+.fokus-alati .skupina button.aktivno { background: var(--oliv-dunkel); color: #fff; }
+.fokus-alati .primarni { margin-left: auto; }
+#p-fokus.aktivno { color: var(--naglasak); background: var(--povrsina2); }
+#p-fokus.aktivno svg { fill: none; stroke: currentColor; }
+@media (max-width: 760px) {
+  body.fokus .tijelo:not(.bez-kontrola) .pjesma-okvir { padding: 6px 0 90px; overflow: visible; }
+  .fokus-alati { margin: 0 6px 6px; gap: 6px 10px; }
+  .fokus-alati .primarni { margin-left: 0; }
+}

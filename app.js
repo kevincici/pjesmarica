@@ -390,12 +390,37 @@ const App = (() => {
     $('#k-stupci').classList.toggle('aktivno', post.stupci);
     $('#k-sirina').checked = post.sirina;
     $('#k-brzina').textContent = post.brzina;
+    sinkAlati();
     // slične pjesme (isti izvođač, inače ista kategorija)
     let slicne = p.izvodjac ? pjesme.filter((x) => x.izvodjac === p.izvodjac && x.id !== p.id) : [];
     let naslovS = p.izvodjac || '';
     if (slicne.length < 3 && (p.kategorije || [])[0]) { slicne = pjesme.filter((x) => (x.kategorije || []).includes(p.kategorije[0]) && x.id !== p.id); naslovS = p.kategorije[0]; }
     $('#slicne-naslov').textContent = naslovS ? 'Još: ' + naslovS : 'Još pjesama';
     $('#slicne').innerHTML = slicne.slice(0, 60).map((x) => `<li><a href="#/p/${encodeURIComponent(x.id)}">${esc(x.naslov)}</a></li>`).join('');
+  }
+
+  // ===== Fokus: samo zaglavlje, pjesma i listanje; alati u tankoj traci =====
+  function sinkAlati() {
+    $('#f-pomak').textContent = $('#k-pomak').textContent;
+    $('#f-kljuc').textContent = $('#k-kljuc').textContent;
+    $('#f-stupci').classList.toggle('aktivno', !!post.stupci);
+    $('#f-sirina').checked = !!post.sirina;
+    $('#f-brzina').textContent = post.brzina;
+  }
+  function primijeniFokus() {
+    const b = document.body;
+    const bio = b.classList.contains('fokus');
+    b.classList.toggle('fokus', !!post.fokus && !$('#pjesma').hidden);
+    b.classList.toggle('alati-otvoreni', !!post.alati);
+    $('#p-fokus').classList.toggle('aktivno', !!post.fokus);
+    $('#g-alati').setAttribute('aria-expanded', String(!!post.alati));
+    $('#g-alati').classList.toggle('otvoreno', !!post.alati);
+    if (trenutna && bio !== b.classList.contains('fokus')) crtajPjesmu(); // širina se promijenila (Prilagodi širini)
+  }
+  function prebaciFokus(da) {
+    post.fokus = da === undefined ? !post.fokus : da;
+    spremiPost();
+    primijeniFokus();
   }
 
   function otvoriPjesmu(id, set, indeks) {
@@ -405,6 +430,7 @@ const App = (() => {
     pokazi('pjesma');
     trenutna = p;
     kontekstSeta = set ? { set, indeks } : null;
+    primijeniFokus();
     crtajPjesmu();
     crtajListanje();
     $('#pjesma-okvir').scrollTop = 0;
@@ -424,6 +450,7 @@ const App = (() => {
     $('#listanje').hidden = sto !== 'pjesma';
     $('#tijelo').classList.toggle('bez-kontrola', sto !== 'pjesma');
     document.body.classList.toggle('otvoreno', sto !== 'popis'); // mobitel: popis ili sve ostalo
+    document.body.classList.toggle('fokus', sto === 'pjesma' && !!post.fokus); // fokus samo dok je pjesma otvorena
     trenutna = null;
     kontekstSeta = null;
     if (sto !== 'pjesma') { zaustaviSkrol(); $$('#lista a.odabrano').forEach((a) => a.classList.remove('odabrano')); document.title = 'Pjesmarica'; }
@@ -490,12 +517,12 @@ const App = (() => {
       skrol = requestAnimationFrame(korak);
     };
     skrol = requestAnimationFrame(korak);
-    for (const id of ['#k-skrol', '#s-skrol']) { $(id).classList.add('aktivno'); $(id).textContent = '❚❚'; }
+    for (const id of ['#k-skrol', '#s-skrol', '#f-skrol']) { $(id).classList.add('aktivno'); $(id).textContent = '❚❚'; }
   }
   function zaustaviSkrol() {
     if (skrol) cancelAnimationFrame(skrol);
     skrol = null;
-    for (const id of ['#k-skrol', '#s-skrol']) { $(id).classList.remove('aktivno'); $(id).textContent = '▶'; }
+    for (const id of ['#k-skrol', '#s-skrol', '#f-skrol']) { $(id).classList.remove('aktivno'); $(id).textContent = '▶'; }
   }
   const prebaciSkrol = () => (skrol ? zaustaviSkrol() : pokreniSkrol());
 
@@ -993,6 +1020,12 @@ const App = (() => {
     $('#k-sporije').onclick = () => { post.brzina = Math.max(1, post.brzina - 1); spremiPost(); $('#k-brzina').textContent = post.brzina; };
     $('#k-brze').onclick = () => { post.brzina = Math.min(12, post.brzina + 1); spremiPost(); $('#k-brzina').textContent = post.brzina; };
     $('#k-scena').onclick = otvoriScenu;
+    // fokus i njegova traka s alatima (gumbi samo „stisnu“ prave kontrole)
+    $('#p-fokus').onclick = () => prebaciFokus();
+    $('#g-fokus-van').onclick = () => prebaciFokus(false);
+    $('#g-alati').onclick = () => { post.alati = !post.alati; spremiPost(); primijeniFokus(); };
+    $('#fokus-alati').onclick = (e) => { const b = e.target.closest('[data-za]'); if (!b) return; $('#' + b.dataset.za).click(); sinkAlati(); };
+    $('#f-sirina').onchange = (e) => { post.sirina = e.target.checked; spremiPost(); crtajPjesmu(); };
     $('#k-set').onclick = $('#p-set').onclick = dijalogSet;
     const stavkaTrenutne = () => [{ pjesma: trenutna, pomak: pomakTrenutne() }];
     $('#k-pdf').onclick = () => Izvoz.pdf(stavkaTrenutne(), { stupci: post.stupci }, trenutna.naslov);
@@ -1053,6 +1086,7 @@ const App = (() => {
         const el = skrolKontejner();
         el.scrollBy({ top: (e.key === 'PageDown' ? 1 : -1) * el.clientHeight * 0.8, behavior: 'smooth' });
       }
+      else if (!scena && (e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey && !$('#pjesma').hidden) prebaciFokus();
       else if (!scena && (e.key === '+' || e.key === '=')) postaviPomak(pomakTrenutne() + 1);
       else if (!scena && e.key === '-') postaviPomak(pomakTrenutne() - 1);
     });
