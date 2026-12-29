@@ -2,7 +2,7 @@
 importScripts('version.js');
 const VERZIJA = 'pjesmarica-' + self.PJESMARICA_VERZIJA;
 const DATOTEKE = ['./', 'index.html', 'styles.css', 'version.js', 'akordi.js', 'baza.js', 'izvoz.js', 'uvoz.js', 'app.js',
-  'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+  'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 // Popis pjesama postoji samo na PC-u (javna verzija je prazna, pjesme dolaze iz paketa .zip) – zato nije obavezan.
 const NEOBAVEZNO = ['data/pjesme.json'];
 

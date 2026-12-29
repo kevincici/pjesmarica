@@ -17,7 +17,8 @@ const App = (() => {
   let trenutna = null;        // pjesma
   let kontekstSeta = null;    // { set, indeks }
   const mobitel = () => window.matchMedia('(max-width: 760px)').matches;
-  const post = Object.assign({ notacija: 'hr', predznak: 'auto', tema: 'auto', font: 16, stupci: false, sirina: null, brzina: 3, fontScena: 20, scenaAuto: true }, LS.uzmi('postavke', {}));
+  const post = Object.assign({ notacija: 'hr', predznak: 'auto', tema: 'tamna', font: 16, stupci: false, sirina: null, brzina: 3, fontScena: 20, scenaAuto: true }, LS.uzmi('postavke', {}));
+  if (!LS.uzmi('noir', 0)) { post.tema = 'tamna'; LS.stavi('postavke', post); LS.stavi('noir', 1); } // Noir: jednom na tamno, poslije vrijedi moj izbor
   const IZGLED_ZADANO = { poz: 'tema', tekst: 'auto', akord: 'auto', debeliTekst: false, debeliAkordi: true };
   post.izgled = Object.assign({}, IZGLED_ZADANO, post.izgled || {});
   if (post.sirina === null) post.sirina = mobitel();
@@ -289,15 +290,15 @@ const App = (() => {
 
   // ---------- izgled teksta (pozadina, boje, podebljano) ----------
   const POZADINE = {
-    tema: { n: 'Kao aplikacija', c: 'linear-gradient(135deg,#F7F6F1 50%,#2a2c2f 50%)' },
+    tema: { n: 'Kao aplikacija', c: 'linear-gradient(135deg,#f4f5f4 50%,#171a18 50%)' },
     bijela: { n: 'Bijela (kao Word)', c: '#ffffff', tamna: false },
-    krem: { n: 'Krem', c: '#F7F6F1', tamna: false },
-    siva: { n: 'Tamno siva', c: '#2a2c2f', tamna: true },
+    krem: { n: 'Krem', c: '#f4f5f4', tamna: false },
+    siva: { n: 'Tamno siva', c: '#171a18', tamna: true },
     crna: { n: 'Crna', c: '#000000', tamna: true },
   };
-  const BOJE_TEKSTA = { auto: { n: 'Automatski' }, crna: { n: 'Crna', c: '#111111' }, graf: { n: 'Grafit', c: '#2E3033' }, svsiva: { n: 'Svijetlo siva', c: '#d9d9d2' }, bijela: { n: 'Bijela', c: '#ffffff' } };
+  const BOJE_TEKSTA = { auto: { n: 'Automatski' }, crna: { n: 'Crna', c: '#111111' }, graf: { n: 'Grafit', c: '#181b19' }, svsiva: { n: 'Svijetlo siva', c: '#d5d7d4' }, bijela: { n: 'Bijela', c: '#ffffff' } };
   const BOJE_AKORDA = {
-    auto: { n: 'Maslinasta (zadano)', s: '#4B5320', t: '#C9CBA3' }, zelena: { n: 'Zelena', s: '#15803d', t: '#86efac' },
+    auto: { n: 'Kadulja (zadano)', s: '#47573f', t: '#a3b899' }, zelena: { n: 'Zelena', s: '#15803d', t: '#86efac' },
     plava: { n: 'Plava', s: '#1d4ed8', t: '#93c5fd' }, crvena: { n: 'Crvena', s: '#b91c1c', t: '#fca5a5' },
     narancasta: { n: 'Narančasta', s: '#c2410c', t: '#fdba74' }, zuta: { n: 'Žuta', s: '#a16207', t: '#fde047' },
   };
@@ -308,7 +309,7 @@ const App = (() => {
     const v = {};
     if (poz.tamna != null) {
       v['--pj-poz'] = poz.c;
-      Object.assign(v, tamna ? { '--tekst': '#f2f1ea', '--tekst2': '#b5b7b0', '--povrsina2': '#34373a', '--rub': '#44474b' } : { '--tekst': '#1d1e20', '--tekst2': '#5B5E62', '--povrsina2': '#EEEDE8', '--rub': '#dcdbd3' });
+      Object.assign(v, tamna ? { '--tekst': '#eef0ee', '--tekst2': '#b4bab5', '--povrsina2': '#222624', '--rub': '#333835' } : { '--tekst': '#1d1e20', '--tekst2': '#565c58', '--povrsina2': '#eceeec', '--rub': '#d8dbd8' });
     }
     const bt = BOJE_TEKSTA[iz.tekst];
     v['--pj-tekst'] = bt && bt.c ? bt.c : '';
